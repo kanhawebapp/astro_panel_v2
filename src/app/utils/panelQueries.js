@@ -230,6 +230,8 @@ export const GET_ASTROLOGER_SERVICES = gql`
       isCallActive
       isLiveActive
       isPromotional
+       isGlobalChat
+      isGlobalCall
     }
   }
 `;

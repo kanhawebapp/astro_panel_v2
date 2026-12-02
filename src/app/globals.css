@@ -22,7 +22,18 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+.global-disabled-switch.MuiSwitch-root .MuiSwitch-track {
+  background-color: #dc2626 !important;
+  opacity: 1 !important;
+}
 
+.global-disabled-switch.MuiSwitch-root .MuiSwitch-thumb {
+  background-color: #ffffff !important;
+}
+
+.global-disabled-switch.MuiSwitch-root .Mui-disabled {
+  opacity: 1 !important;
+}
 .wallet-head {
   font-size: 1rem;
   background-color: #2f1254;

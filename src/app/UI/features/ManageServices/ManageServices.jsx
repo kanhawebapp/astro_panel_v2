@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -11,6 +12,7 @@ import {
   GET_ASTROLOGER_SERVICES,
   GetAstrologerAnalytics,
 } from "@/app/utils/panelQueries";
+
 const SERVICE_MAP = {
   chat: "CHAT",
   call: "CALL",
@@ -20,6 +22,7 @@ const SERVICE_MAP = {
 
 const ManageServices = () => {
   const [astrologerId, setAstrologerId] = useState("");
+
   useEffect(() => {
     const astroData = JSON.parse(localStorage.getItem("astro_user") || "{}");
 
@@ -78,9 +81,10 @@ const ManageServices = () => {
     fetchPolicy: "network-only",
   });
 
+  const astro = serviceData?.getAstrologerById;
+
   // Analytics Query
   const {
-    data: analyticsData,
     loading: analyticsLoading,
     refetch: refetchAnalytics,
   } = useQuery(GetAstrologerAnalytics, {
@@ -91,19 +95,14 @@ const ManageServices = () => {
     fetchPolicy: "network-only",
   });
 
-  const analytics = analyticsData?.getAstrologerAnalytics;
-
   const [toggleService, { loading: toggleLoading }] = useMutation(
-    TOGGLE_ASTROLOGER_SERVICE,
+    TOGGLE_ASTROLOGER_SERVICE
   );
 
   useEffect(() => {
-    if (!serviceData?.getAstrologerById) return;
+    if (!astro) return;
 
-    const astro = serviceData.getAstrologerById;
-    if (astro) {
-  localStorage.setItem("service_status", JSON.stringify(astro));
-}
+    localStorage.setItem("service_status", JSON.stringify(astro));
 
     setPanels((prev) =>
       prev.map((panel) => {
@@ -135,135 +134,126 @@ const ManageServices = () => {
           default:
             return panel;
         }
-      }),
+      })
     );
-  }, [serviceData]);
+  }, [astro]);
 
-  const handleToggle = async (index) => {
-  const currentPanel = panels[index];
+  const isGlobalDisabled = (key) => {
+    if (key === "chat") return !!astro?.isGlobalChat;
+    if (key === "call") return !!astro?.isGlobalCall;
 
-  const isTurningOn = currentPanel.status === "Offline";
-
-  let updatedPanels = [...panels];
-
-  // Live ON => Chat & Call OFF
-  // if (currentPanel.key === "live" && isTurningOn) {
-  //   updatedPanels = updatedPanels.map((panel) =>
-  //     panel.key === "chat" || panel.key === "call"
-  //       ? {
-  //           ...panel,
-  //           status: "Offline",
-  //         }
-  //       : panel
-  //   );
-  // }
-
-  // Chat/Call ON => Live OFF
-  // else if (
-  //   (currentPanel.key === "chat" || currentPanel.key === "call") &&
-  //   isTurningOn
-  // ) {
-  //   updatedPanels = updatedPanels.map((panel) =>
-  //     panel.key === "live"
-  //       ? {
-  //           ...panel,
-  //           status: "Offline",
-  //         }
-  //       : panel
-  //   );
-  // }
-
-  updatedPanels[index] = {
-    ...updatedPanels[index],
-    status: isTurningOn ? "Online" : "Offline",
+    return false;
   };
 
-  setPanels(updatedPanels);
+  const handleToggle = async (index) => {
+    const currentPanel = panels[index];
+    const isTurningOn = currentPanel.status === "Offline";
 
-  try {
-    const { data } = await toggleService({
-      variables: {
-        astrologerId,
-        serviceType: SERVICE_MAP[currentPanel.key],
-        status: isTurningOn,
-      },
-    });
+    if (isGlobalDisabled(currentPanel.key)) {
+      toast.error("Please contact admin to enable this service");
+      return;
+    }
 
-    toast.success(
-      data?.toggleAstrologerService?.message || "Service Updated"
-    );
+    const updatedPanels = [...panels];
 
-    await Promise.all([
-      refetchServices(),
-      refetchAnalytics(),
-    ]);
-  } catch (error) {
-    console.error(error);
+    updatedPanels[index] = {
+      ...updatedPanels[index],
+      status: isTurningOn ? "Online" : "Offline",
+    };
 
-    toast.error(
-      error?.message || "Failed to update service"
-    );
+    setPanels(updatedPanels);
 
-    await Promise.all([
-      refetchServices(),
-      refetchAnalytics(),
-    ]);
-  }
-};
+    try {
+      const { data } = await toggleService({
+        variables: {
+          astrologerId,
+          serviceType: SERVICE_MAP[currentPanel.key],
+          status: isTurningOn,
+        },
+      });
+
+      toast.success(
+        data?.toggleAstrologerService?.message || "Service Updated"
+      );
+
+      await Promise.all([
+        refetchServices(),
+        refetchAnalytics(),
+      ]);
+    } catch (error) {
+      console.error(error);
+
+      toast.error(error?.message || "Failed to update service");
+
+      await Promise.all([
+        refetchServices(),
+        refetchAnalytics(),
+      ]);
+    }
+  };
 
   if (serviceLoading || analyticsLoading) {
-    return <div className="p-6 text-center">Loading... </div>;
+    return <div className="p-6 text-center">Loading...</div>;
   }
 
   return (
     <div
       className={`${styles.cardPanelPermi} shadow-lg rounded-2xl bg-white p-6`}
     >
-      <h2 className={`${styles.walletHead} text-center`}>Manage Services </h2>
-
-      {/* Analytics Cards */}
-
-      {/* Services */}
+      <h2 className={`${styles.walletHead} text-center`}>
+        Manage Services
+      </h2>
 
       <div
         className={`${styles.astroMainSer} grid grid-cols-1 md:grid-cols-2 items-center flex-wrap justify-center md:justify-between`}
       >
-        {panels.map((panel, index) => (
-          <div
-            key={panel.id}
-            className={`${styles.panelAccessCard} flex justify-between`}
-          >
-            <div className={`${styles.manTop} flex justify-between w-full`}>
-              <span
-                className={`${styles.pAType} flex flex-col w-1/3 space-y-1`}
-              >
-                <span className={styles.pAType}>Type</span>
+        {panels.map((panel, index) => {
+          const globalDisabled = isGlobalDisabled(panel.key);
 
-                <h3 className={styles.topGreet}>{panel.type}</h3>
-              </span>
-
-              <span className={`${styles.pAT} flex flex-col w-1/4`}>
-                <span className={styles.pAType}>Status</span>
-
-                <AntSwitch
-                  checked={panel.status === "Online"}
-                  onChange={() => handleToggle(index)}
-                  disabled={toggleLoading}
-                />
-              </span>
-
-              <div className="pt-4">
+          return (
+            <div
+              key={panel.id}
+              className={`${styles.panelAccessCard} flex justify-between`}
+            >
+              <div className={`${styles.manTop} flex justify-between w-full`}>
                 <span
-                  className={`${
-                    panel.status === "Online" ? "bg-green-500" : "bg-red-500"
-                  } text-white px-3 py-1 rounded-lg text-sm`}
+                  className={`${styles.pAType} flex flex-col w-1/3 space-y-1`}
                 >
-                  {panel.status}
+                  <span className={styles.pAType}>Type</span>
+
+                  <h3 className={styles.topGreet}>{panel.type}</h3>
                 </span>
+
+                <span className={`${styles.pAT} flex flex-col w-1/4`}>
+                  <span className={styles.pAType}>Status</span>
+
+                  <AntSwitch
+                    checked={panel.status === "Online"}
+                    onChange={() => handleToggle(index)}
+                    disabled={toggleLoading || globalDisabled}
+                    className={
+                      globalDisabled ? "global-disabled-switch" : ""
+                    }
+                  />
+                </span>
+
+                <div className="pt-4">
+                  <span
+                    className={`${
+                      globalDisabled
+                        ? "bg-red-600"
+                        : panel.status === "Online"
+                          ? "bg-green-500"
+                          : "bg-red-500"
+                    } text-white px-3 py-1 rounded-lg text-sm whitespace-nowrap`}
+                  >
+                    {globalDisabled ? "Contact to Admin" : panel.status}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
