@@ -40,7 +40,7 @@ const ICE_SERVERS = [
   {
     urls: [
       `turn:${TURN_HOST}:${TURN_PORT}?transport=udp`,
-      `turn:${TURN_HOST}:${TURN_PORT}?transport=tcp`,
+      //`turn:${TURN_HOST}:${TURN_PORT}?transport=tcp`,
     ],
     username: process.env.NEXT_PUBLIC_TURN_USERNAME,
     credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL,
