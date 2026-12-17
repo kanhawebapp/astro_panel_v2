@@ -28,16 +28,18 @@ const Calling = () => {
   // ========================================
   // REFS
   // ========================================
-console.log("eeeeeeeeeeeeeeenveeeeee",process.env.NEXT_PUBLIC_TURN_USERNAME,process.env.NEXT_PUBLIC_TURN_CREDENTIAL);
 const FORCE_RELAY = true;
+const TURN_HOST = process.env.NEXT_PUBLIC_TURN_HOST;
+const TURN_PORT = process.env.NEXT_PUBLIC_TURN_PORT || "3478";
+
 const ICE_SERVERS = [
   {
-    urls: "stun:162.214.102.56:3478",
+    urls: `stun:${TURN_HOST}:${TURN_PORT}`,
   },
   {
     urls: [
-      "turn:162.214.102.56:3478?transport=udp",
-      "turn:162.214.102.56:3478?transport=tcp",
+      `turn:${TURN_HOST}:${TURN_PORT}?transport=udp`,
+      `turn:${TURN_HOST}:${TURN_PORT}?transport=tcp`,
     ],
     username: process.env.NEXT_PUBLIC_TURN_USERNAME,
     credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL,
